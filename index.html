@@ -82,6 +82,22 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     bar('<strong>Install TVE Grow</strong><br><span style="color:#CBD5E1">Opens like an app from your home screen</span>', b);
   });
   window.addEventListener('appinstalled', function(){ hide(3650); });
+  // Facebook / Messenger / Instagram open links in their own browser, where Install never appears: offer to open in the phone's browser.
+  var uaI = navigator.userAgent || '';
+  if (/FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram/i.test(uaI)) {
+    var andr = /Android/i.test(uaI);
+    window.addEventListener('load', function(){
+      if (andr) {
+        var o = document.createElement('a'); o.textContent = 'Open in Chrome';
+        o.href = 'intent://' + location.host + location.pathname + location.search + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(location.href) + ';end';
+        o.style.cssText = 'background:#2E7D52;color:#fff;border-radius:10px;font-weight:800;font-size:14px;min-height:44px;padding:0 12px;display:flex;align-items:center;text-decoration:none;flex-shrink:0;';
+        bar('<strong>Get the app</strong><br><span style="color:#CBD5E1">Install it from Chrome</span>', o);
+      } else {
+        bar('<strong>Install TVE Grow</strong><br><span style="color:#CBD5E1">Tap <b>\u22EF</b> then <b>Open in browser</b>, then Share \u203A Add to Home Screen</span>', null);
+      }
+    });
+    return;
+  }
   // iPhone/iPad Safari has no install prompt: show how to add it once a week at most.
   var ua = navigator.userAgent || '';
   var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
