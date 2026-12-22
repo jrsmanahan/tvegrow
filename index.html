@@ -53,6 +53,46 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
 }
 </script>
 <script>
+// One-tap install: Android/Chrome shows an "Install TVE Grow" bar; iPhone gets a short Add to Home Screen hint.
+(function(){
+  var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  if (standalone) return;
+  var KEY = 'tveInstallHiddenUntil';
+  var hidden = function(){ try { return Date.now() < (parseInt(localStorage.getItem(KEY)) || 0); } catch(e) { return false; } };
+  var hide = function(days){ try { localStorage.setItem(KEY, String(Date.now() + days * 864e5)); } catch(e) {} var b = document.getElementById('tve-install'); if (b) b.remove(); };
+  var bar = function(text, button){
+    if (hidden() || document.getElementById('tve-install')) return null;
+    var d = document.createElement('div'); d.id = 'tve-install'; d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Install TVE Grow');
+    d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9000;max-width:520px;margin:0 auto;background:#1E293B;color:#fff;border-radius:14px;padding:10px 10px 10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-family:Inter,sans-serif;';
+    var img = document.createElement('img'); img.src = 'icons/icon-192.png'; img.alt = ''; img.style.cssText = 'width:40px;height:40px;border-radius:10px;flex-shrink:0;';
+    var t = document.createElement('div'); t.style.cssText = 'flex:1;min-width:0;font-size:14px;line-height:1.35;'; t.innerHTML = text;
+    d.appendChild(img); d.appendChild(t);
+    if (button) d.appendChild(button);
+    var x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', 'Not now'); x.textContent = '\u2715';
+    x.style.cssText = 'background:none;border:none;color:#9FB3C8;font-size:18px;min-width:44px;min-height:44px;cursor:pointer;flex-shrink:0;';
+    x.addEventListener('click', function(){ hide(7); });
+    d.appendChild(x); document.body.appendChild(d); return d;
+  };
+  var deferred = null;
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault(); deferred = e;
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Install';
+    b.style.cssText = 'background:#2E7D52;color:#fff;border:none;border-radius:10px;font-weight:800;font-size:15px;min-height:44px;padding:0 16px;cursor:pointer;flex-shrink:0;';
+    b.addEventListener('click', function(){ if (!deferred) return; deferred.prompt(); deferred.userChoice.then(function(c){ deferred = null; if (c && c.outcome === 'accepted') hide(3650); else hide(7); }); });
+    bar('<strong>Install TVE Grow</strong><br><span style="color:#CBD5E1">Opens like an app from your home screen</span>', b);
+  });
+  window.addEventListener('appinstalled', function(){ hide(3650); });
+  // iPhone/iPad Safari has no install prompt: show how to add it once a week at most.
+  var ua = navigator.userAgent || '';
+  var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua)) {
+    window.addEventListener('load', function(){ setTimeout(function(){
+      bar('<strong>Install TVE Grow</strong><br><span style="color:#CBD5E1">Tap <b>Share</b> (square with an arrow), then <b>Add to Home Screen</b></span>', null);
+    }, 1500); });
+  }
+})();
+</script>
+<script>
 window.addEventListener('load', function() {
   var s = document.getElementById('status');
   try {
